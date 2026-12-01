@@ -8,7 +8,7 @@ Please finish this setup **before the first session**. Budget about 1 hour, most
 
 | # | Software | Needed for | Required? |
 |---|----------|------------|-----------|
-| 1 | **Python 3.11** | Everything | ✅ Required |
+| 1 | **Python 3.14** (latest patch: **3.14.10**) | Everything | ✅ Required |
 | 2 | **Git** | Cloning the course repo (on Windows, also gives you *Git Bash*) | ✅ Required |
 | 3 | **VS Code** + *Python* & *Jupyter* extensions | Opening and running the notebooks | ✅ Required |
 | 4 | **AWS CLI v2** | `RAG_AWS` and `multi-agent` projects | ✅ Required for AWS projects |
@@ -24,7 +24,7 @@ Please finish this setup **before the first session**. Budget about 1 hour, most
 | **NewsAPI key** (free, from newsapi.org) | Module 1, `news_sentiment_dashboard.ipynb` |
 | **Google API key + Custom Search Engine ID** (free tier) | `multi-agent` research agent |
 
-> ⚠️ **Use Python 3.11.** Not 3.13 or 3.14. TensorFlow and some AI libraries trail behind the newest Python releases, and our Docker images use 3.11.
+> ⚠️ **Use Python 3.14 (3.14.10 as of Dec 2026), not 3.15.** Python 3.15 is the newest release, but TensorFlow (Module 3 ANN/RNN notebooks) has no build for 3.15 yet; TensorFlow 2.22 supports up to 3.14. If `winget`/`brew` gives you a newer 3.14.x patch, that is fine.
 
 > 💾 **Disk space:** keep about **15 GB free**. TensorFlow, PyTorch and Docker images are large.
 
@@ -34,17 +34,55 @@ Please finish this setup **before the first session**. Budget about 1 hour, most
 
 Run these in **PowerShell**. Most installs use `winget`, which comes with Windows 10/11.
 
-### Step 1 — Python 3.11
+### Step 1 — Python 3.14 (3.14.10)
 ```powershell
-winget install -e --id Python.Python.3.11
+winget install -e --id Python.Python.3.14
 ```
-*Manual option:* download from https://www.python.org/downloads/windows/ and **tick "Add python.exe to PATH"** on the first screen.
+*Manual option:* download the **Windows installer (64-bit)** for 3.14.10 from https://www.python.org/downloads/release/python-31410/ and **tick "Add python.exe to PATH"** on the first screen.
 
 Close PowerShell, open a new window, and check:
 ```powershell
-python --version        # should print Python 3.11.x
+python --version        # should print Python 3.14.x
 ```
 > If `python` opens the Microsoft Store, turn off the alias: **Settings → Apps → Advanced app settings → App execution aliases** → switch off both *python.exe* and *python3.exe*.
+
+#### 🔧 If `python` or `pip` is "not recognized": add Python to PATH using PowerShell
+
+This happens when the installer didn't add Python to the **PATH** environment variable. Fix it yourself in a normal (non-admin) PowerShell window.
+
+**1. Find where Python was installed.** The command prints the folder it finds:
+```powershell
+$py = @(
+  "$env:LOCALAPPDATA\Programs\Python\Python314",   # "just for me" install (winget default)
+  "C:\Program Files\Python314"                     # "all users" install
+) | Where-Object { Test-Path "$_\python.exe" } | Select-Object -First 1
+$py
+```
+If it prints nothing, Python isn't installed. Go back and redo Step 1.
+
+**2. Add Python and its `Scripts` folder (where `pip` lives) to your user PATH permanently:**
+```powershell
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($userPath -notlike "*$py*") {
+  [Environment]::SetEnvironmentVariable("Path", "$py;$py\Scripts;$userPath", "User")
+}
+```
+
+**3. Reload PATH in the current window**, or just close PowerShell and open a new one:
+```powershell
+$env:Path = [Environment]::GetEnvironmentVariable("Path","User") + ";" + [Environment]::GetEnvironmentVariable("Path","Machine")
+```
+
+**4. Check it worked:**
+```powershell
+python --version          # Python 3.14.x
+pip --version             # pip ... (python 3.14)
+(Get-Command python).Source   # should point to the Python314 folder, NOT ...\WindowsApps\python.exe
+```
+
+> **No-code alternative:** press **Win** and search *"Edit environment variables for your account"*. Select **Path** → **Edit** → **New**, then add both folders (for example `C:\Users\<you>\AppData\Local\Programs\Python\Python314` and `...\Python314\Scripts`). Use **Move Up** to put them at the top, click **OK**, and reopen PowerShell.
+
+> **Last resort:** the Python launcher `py` usually works even when PATH is broken. Try `py -3.14 --version`, and `py -3.14 -m venv .venv` to create the venv.
 
 ### Step 2 — Git (includes Git Bash)
 ```powershell
@@ -100,12 +138,51 @@ On **Apple Silicon**, run the two `echo`/`eval` lines that Homebrew prints at th
 brew --version
 ```
 
-### Step 2 — Python 3.11
+### Step 2 — Python 3.14 (3.14.10)
 ```bash
-brew install python@3.11
-python3.11 --version    # Python 3.11.x
+brew install python@3.14
+python3.14 --version    # Python 3.14.x
 ```
-> On a Mac, always type `python3.11` (or `python3` inside an activated venv). Don't use the system `python`.
+> On a Mac, always type `python3.14` (or `python3` inside an activated venv). Don't use the system `python`.
+
+#### 🔧 If `brew`, `python3.14` or `pip3` says "command not found": add them to PATH
+
+macOS uses the **zsh** shell. Its PATH settings live in `~/.zprofile` and `~/.zshrc`. Run the fixes below in Terminal.
+
+**1. Make sure Homebrew itself is on PATH.** This is the most common cause on Apple Silicon:
+```bash
+# Apple Silicon (M1/M2/M3/M4)
+echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zprofile
+# Intel Mac: use this line instead
+# echo 'eval "$(/usr/local/bin/brew shellenv)"' >> ~/.zprofile
+
+source ~/.zprofile
+brew --version
+```
+Not sure which Mac you have? Run `uname -m`. **arm64** means Apple Silicon and **x86_64** means Intel.
+
+**2. Optional: make plain `python` and `pip` point to Python 3.14:**
+```bash
+echo 'export PATH="$(brew --prefix python@3.14)/libexec/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+**3. Check it worked:**
+```bash
+which python3.14          # /opt/homebrew/bin/python3.14  (Intel: /usr/local/bin/python3.14)
+python3.14 --version      # Python 3.14.x
+python --version          # Python 3.14.x  (only if you did step 2)
+```
+
+> **Installed from python.org instead of Homebrew?** Open **Finder → Applications → Python 3.14** and double-click **"Update Shell Profile.command"**. Or add the path by hand:
+> ```bash
+> echo 'export PATH="/Library/Frameworks/Python.framework/Versions/3.14/bin:$PATH"' >> ~/.zprofile
+> source ~/.zprofile
+> ```
+
+> **Still using the older bash shell?** Run `echo $SHELL` to check. If it prints `/bin/bash`, use `~/.bash_profile` instead of `~/.zprofile` / `~/.zshrc` in the commands above.
+
+> After editing any profile file, **close and reopen Terminal and VS Code** so they pick up the new PATH.
 
 ### Step 3 — Git
 ```bash
@@ -152,7 +229,7 @@ cd gen-ai-repo-trainer
 
 | Windows (PowerShell) | macOS (Terminal) |
 |---|---|
-| `python -m venv .venv` | `python3.11 -m venv .venv` |
+| `python -m venv .venv` | `python3.14 -m venv .venv` |
 | `.venv\Scripts\Activate.ps1` | `source .venv/bin/activate` |
 
 > **Windows:** if activation fails with *"running scripts is disabled"*, run this once:
@@ -193,8 +270,8 @@ pip install -r requirements.txt
 
 **macOS**
 ```bash
-cd RAG_AWS && python3.11 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && deactivate
-cd ../multi-agent && python3.11 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+cd RAG_AWS && python3.14 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt && deactivate
+cd ../multi-agent && python3.14 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 ```
 
 **Connect the AWS CLI to your account** (the trainer will give you an access key, or you create one in IAM):
@@ -229,7 +306,7 @@ For `multi-agent`, copy `.env.example` to `.env` and fill in the values. **Never
 Run each command and confirm it prints a version:
 
 ```bash
-python --version          # macOS: python3.11 --version  → 3.11.x
+python --version          # macOS: python3.14 --version  → 3.14.x
 git --version
 code --version
 aws --version             # aws-cli/2.x
