@@ -19,6 +19,7 @@ Please finish this setup **before the first session**. Budget about 1 hour, most
 
 | Key / Account | Used in |
 |---------------|---------|
+| **GitHub account** (free, see Section 4) | Cloning repos, pushing your own work |
 | **OpenAI API key** (paid, about $5 credit is enough) | Module 4 (product description writer), Module 5 (LangChain and chatbot notebooks) |
 | **AWS account** with **Amazon Bedrock model access** enabled in `us-east-1` for *Titan Text Embeddings V2*, *Amazon Nova 2 Lite* and *Claude Sonnet* | `RAG_AWS`, `multi-agent` |
 | **NewsAPI key** (free, from newsapi.org) | Module 1, `news_sentiment_dashboard.ipynb` |
@@ -216,9 +217,189 @@ docker run hello-world
 
 ---
 
-## 4. Get the course code and create the notebook environment
+## 4. GitHub account, Git identity and your first repository
 
-The steps are the same on both platforms. Only the *activate* command is different.
+Do this section **after Git and VS Code are installed** (Section 2 or 3). You will:
+1. create a GitHub account,
+2. tell Git your name and email (otherwise your first commit fails),
+3. sign in to GitHub from VS Code,
+4. create a repository on github.com and clone it from the VS Code terminal,
+5. practise the everyday Git commands.
+
+### 4.1 Create a GitHub account (browser — same on Windows and macOS)
+
+1. Go to **https://github.com/signup**.
+2. Enter your **email address**, a **password** (at least 15 characters, or 8+ with a number and a lowercase letter) and a **username**.
+   > Pick a professional username (for example `firstname-lastname`). It appears in all your repository URLs: `https://github.com/<username>/<repo>`.
+3. Solve the verification puzzle and click **Create account**.
+4. GitHub emails you a **launch code**. Enter it on the page to verify your email.
+5. Choose the **Free** plan when asked. Skip the personalisation questions if you like.
+6. **Turn on two-factor authentication (2FA):** click your profile picture (top right) → **Settings** → **Password and authentication** → **Enable two-factor authentication**. Use an authenticator app on your phone (Microsoft Authenticator, Google Authenticator, etc.) and **save the recovery codes** somewhere safe.
+7. *(Recommended)* Hide your personal email from commits: **Settings → Emails** → tick **Keep my email addresses private**. GitHub shows you a private address like `12345678+username@users.noreply.github.com`. You can use it in Step 4.2.
+
+### 4.2 Set your Git username and email (one-time, required before your first commit)
+
+If you skip this, your first `git commit` fails with:
+```
+Author identity unknown
+
+*** Please tell me who you are.
+
+Run
+
+  git config --global user.email "you@example.com"
+  git config --global user.name "Your Name"
+
+fatal: unable to auto-detect email address (got 'user@LAPTOP-XXXX.(none)')
+```
+
+Git stamps every commit with a name and an email. Set them once, globally, for your user account. **Use the same email as your GitHub account** (or the `noreply` address from 4.1 step 7) so GitHub links the commits to your profile.
+
+**Windows** — open **PowerShell** (or the VS Code terminal):
+```powershell
+git config --global user.name "Your Full Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main
+git config --global core.autocrlf true
+```
+
+**macOS** — open **Terminal** (or the VS Code terminal):
+```bash
+git config --global user.name "Your Full Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main
+git config --global core.autocrlf input
+```
+
+> `init.defaultBranch main` makes new local repos use `main`, the same as GitHub.
+> `core.autocrlf` stops Windows and Mac line endings from showing every line as "changed" when learners on both systems share a repo.
+
+**Check the settings** (both OS):
+```bash
+git config --global --list
+# user.name=Your Full Name
+# user.email=you@example.com
+# init.defaultbranch=main
+# core.autocrlf=...
+```
+Made a typo? Run the same `git config --global ...` command again with the correct value; it overwrites the old one.
+
+> The values are saved in a file in your home folder: `C:\Users\<you>\.gitconfig` on Windows, `~/.gitconfig` on macOS.
+
+### 4.3 Link your GitHub account with VS Code
+
+**Step 1 — Sign in to GitHub inside VS Code (both OS)**
+1. Install the GitHub extension (from PowerShell on Windows or Terminal on macOS):
+   ```bash
+   code --install-extension GitHub.vscode-pull-request-github
+   ```
+2. In VS Code, click the **Accounts** icon (the person icon at the bottom of the left sidebar) → **Sign in with GitHub to use GitHub Pull Requests**.
+3. Your browser opens. Sign in to GitHub and click **Authorize Visual Studio Code**. If the browser asks to open VS Code, allow it.
+4. Back in VS Code, the Accounts icon now shows your GitHub username.
+
+**Step 2 — Let Git (in the terminal) use the same login**
+
+GitHub **does not accept your account password** in the terminal. Sign in through the browser instead:
+
+| Windows | macOS |
+|---|---|
+| Git for Windows includes **Git Credential Manager**. The first time you `git push` (or clone a private repo), a **"Connect to GitHub"** window opens → click **Sign in with your browser** → **Authorize**. Windows remembers the login in *Credential Manager*. | Inside the **VS Code terminal**, VS Code handles the login for you: on the first `git push`, click **Allow** when VS Code says *"The extension 'GitHub' wants to sign in using GitHub"*. To use Git from the normal **Terminal** app too, install Git Credential Manager once: `brew install --cask git-credential-manager`. macOS saves the login in *Keychain*. |
+
+### 4.4 Create a new repository on github.com (browser)
+
+1. Sign in at **https://github.com**.
+2. Click the **+** icon (top right) → **New repository**.
+3. Fill in the form:
+   - **Repository name:** for example `genai-practice` (no spaces; use `-`).
+   - **Description:** optional.
+   - **Public** or **Private:** either is fine for practice.
+   - Tick **Add a README file** (this makes the repo non-empty, so cloning is easier).
+   - **Add .gitignore:** choose the **Python** template (keeps `.venv`, `__pycache__` etc. out of Git).
+4. Click **Create repository**.
+5. On the repository page, click the green **<> Code** button → **HTTPS** tab → click the **copy** icon. The URL looks like:
+   ```
+   https://github.com/<username>/genai-practice.git
+   ```
+
+### 4.5 Clone the repository from the VS Code terminal
+
+1. Open VS Code and open a terminal: **Terminal → New Terminal** (shortcut ``Ctrl+` `` on both Windows and macOS).
+   - Windows: the terminal is **PowerShell** by default.
+   - macOS: the terminal is **zsh** by default.
+2. Go to the folder where you keep your projects and clone the repo.
+
+**Windows (PowerShell)**
+```powershell
+mkdir $HOME\Projects -Force
+cd $HOME\Projects
+git clone https://github.com/<username>/genai-practice.git
+cd genai-practice
+code -r .
+```
+
+**macOS (Terminal / zsh)**
+```bash
+mkdir -p ~/Projects
+cd ~/Projects
+git clone https://github.com/<username>/genai-practice.git
+cd genai-practice
+code -r .
+```
+
+`code -r .` reopens the VS Code window on the cloned folder. You should see `README.md` and `.gitignore` in the Explorer.
+
+> **GUI alternative:** in VS Code press **Ctrl+Shift+P** (Windows) / **Cmd+Shift+P** (macOS) → **Git: Clone** → **Clone from GitHub** → pick your repository → choose a folder → **Open**.
+
+### 4.6 Basic Git operations (add → commit → push → pull)
+
+Run these inside the cloned folder in the VS Code terminal. The Git commands are **identical on Windows and macOS**; only the file-creation command differs.
+
+**1. Create a file** (or just create it in VS Code with *File → New File*):
+
+| Windows (PowerShell) | macOS (Terminal) |
+|---|---|
+| `Set-Content hello.py 'print("Hello, GitHub!")'` | `echo 'print("Hello, GitHub!")' > hello.py` |
+
+**2. Check, stage, commit, push:**
+```bash
+git status                         # hello.py is listed as "Untracked"
+git add hello.py                   # stage one file   (git add .  stages everything)
+git commit -m "Add hello.py"       # save a snapshot locally
+git push                           # upload to GitHub (first push asks you to sign in, see 4.3)
+```
+Refresh the repository page on github.com; `hello.py` is now there.
+
+**3. Other everyday commands:**
+```bash
+git pull                           # download changes made on GitHub or by others
+git log --oneline                  # list commits, newest first
+git diff                           # show unstaged changes
+git restore <file>                 # throw away unstaged changes to a file
+git branch                         # list branches (* marks the current one)
+git switch -c feature-x            # create and switch to a new branch
+git push -u origin feature-x       # push the new branch to GitHub the first time
+git remote -v                      # show which GitHub URL this folder is linked to
+```
+
+> **GUI alternative:** the **Source Control** icon in the VS Code sidebar (**Ctrl+Shift+G** / **Cmd+Shift+G**) does the same thing: **+** to stage, type a message, **Commit**, then **Sync Changes** to push and pull.
+
+### 4.7 Common Git errors and fixes
+
+| Error message | Cause | Fix |
+|---|---|---|
+| `Author identity unknown ... Please tell me who you are` | Name and email not set | Do **4.2**, then run `git commit` again |
+| `Support for password authentication was removed` | You typed your GitHub password in the terminal | Use the browser sign-in from **4.3**, not your password |
+| `Permission denied` / `403` when pushing | Git saved a login for a different GitHub account | **Windows:** Start → *Credential Manager* → **Windows Credentials** → remove `git:https://github.com`. **macOS:** open *Keychain Access* → search `github.com` → delete the entry. Then `git push` again and sign in with the right account |
+| `Repository not found` | Wrong URL, or private repo and you're not signed in | Check the URL with `git remote -v`; sign in as in **4.3** |
+| `rejected ... (fetch first)` | GitHub has commits you don't have locally | `git pull`, then `git push` |
+| `src refspec main does not match any` | Nothing has been committed yet | `git add .` and `git commit -m "first commit"`, then push |
+| `'git' is not recognized` (Windows) / `command not found: git` (macOS) | Git not installed or terminal opened before install | Redo Git install (Section 2 Step 2 / Section 3 Step 3) and open a **new** terminal |
+
+---
+
+## 5. Get the course code and create the notebook environment
+
+The steps are the same on both platforms. Only the *activate* command is different. Make sure you finished **Section 4.2** (Git name and email) first.
 
 ```bash
 git clone <REPO-URL-SHARED-BY-TRAINER>
@@ -251,7 +432,7 @@ python -c "import nltk; [nltk.download(p) for p in ['punkt','punkt_tab','stopwor
 
 ---
 
-## 5. Environments for the AWS projects
+## 6. Environments for the AWS projects
 
 `RAG_AWS` and `multi-agent` **each need their own venv**. Their LangChain versions don't match the notebooks' versions.
 
@@ -291,7 +472,7 @@ aws sts get-caller-identity     # should print your account ID
 
 ---
 
-## 6. API keys — never hard-code them
+## 7. API keys — never hard-code them
 
 Create a file named `.env` in the folder you're working in (`module-5/`, `multi-agent/`, and so on):
 ```
@@ -301,13 +482,15 @@ For `multi-agent`, copy `.env.example` to `.env` and fill in the values. **Never
 
 ---
 
-## 7. Final checklist ✅
+## 8. Final checklist ✅
 
 Run each command and confirm it prints a version:
 
 ```bash
 python --version          # macOS: python3.14 --version  → 3.14.x
 git --version
+git config --global user.name    # prints your name (Section 4.2)
+git config --global user.email   # prints your email
 code --version
 aws --version             # aws-cli/2.x
 docker --version
