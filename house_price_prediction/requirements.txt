@@ -7,4 +7,4 @@ scipy
 statsmodels
 jupyter==1.0.0
 notebook==7.2.0
-ipykernel==6.29.4
+ipykernel>=7.4.0
